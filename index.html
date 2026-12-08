@@ -123,6 +123,10 @@ footer{position:fixed;right:10px;bottom:6px;font-size:11px;color:#6d7278;z-index
   <label>…o un archivo desde el dispositivo</label>
   <input type="file" id="lFile" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl" data-mnav>
   <div class="chk"><input type="checkbox" id="lForce" data-mnav><label for="lForce" style="margin:0;color:inherit">Pedir los canales en formato HLS (.m3u8) en vez de .ts — mejor para Chromecast y Smart TV</label></div>
+  <label>Puente para canales http:// (dirección de tu Worker de Cloudflare)</label>
+  <input type="url" id="lProxy" placeholder="https://iptvstar.tunombre.workers.dev" data-mnav>
+  <label>Clave del puente</label>
+  <input type="text" id="lKey" placeholder="La misma palabra que pusiste en el Worker" autocomplete="off" data-mnav>
   <div class="note" id="lInfo"></div>
   <div class="row">
    <button class="btn" id="lClear" data-mnav>Borrar lista</button>
@@ -167,6 +171,7 @@ function parseM3U(txt){
  });
  return out;
 }
+function px(u){const p=String(store.get('proxy','')).trim();if(!p||!/^http:/i.test(u))return u;return p.replace(/\/?$/,'/')+'?k='+encodeURIComponent(store.get('pkey',''))+'&url='+encodeURIComponent(u)}
 function streamUrl(c){
  let u=c.url;
  if(store.get('force',false)&&/\/live\/[^/]+\/[^/]+\/\d+\.ts(\?|$)/.test(u))u=u.replace(/\.ts(\?|$)/,'.m3u8$1');
@@ -196,7 +201,7 @@ function render(){
  if(!channels.length){grid.innerHTML='<div class="empty">Aún no hay lista.<br><br><button class="btn pri" data-nav onclick="document.getElementById(\'bList\').click()">Cargar mi lista IPTV</button></div>';return}
  if(!visible.length){grid.innerHTML='<div class="empty">'+(group==='__fav'?'Aún no tienes favoritos. Pulsa ☆ mientras ves un canal.':'Sin resultados')+'</div>';return}
  const max=600,shown=visible.slice(0,max);
- grid.innerHTML=shown.map((c,i)=>`<button class="ch" data-nav data-i="${i}">${favs.has(c.id)?'<span class="fav">★</span>':''}${c.logo?`<img loading="lazy" src="${esc(c.logo)}" alt="" onerror="this.outerHTML='<div class=ph>${esc(c.name.slice(0,2).toUpperCase())}</div>'">`:`<div class="ph">${esc(c.name.slice(0,2).toUpperCase())}</div>`}<div class="n">${esc(c.name)}</div></button>`).join('')+(visible.length>max?`<div class="empty">Mostrando ${max} de ${visible.length}. Usa el buscador o elige un grupo.</div>`:'');
+ grid.innerHTML=shown.map((c,i)=>`<button class="ch" data-nav data-i="${i}">${favs.has(c.id)?'<span class="fav">★</span>':''}${c.logo?`<img loading="lazy" src="${esc(px(c.logo))}" alt="" onerror="this.outerHTML='<div class=ph>${esc(c.name.slice(0,2).toUpperCase())}</div>'">`:`<div class="ph">${esc(c.name.slice(0,2).toUpperCase())}</div>`}<div class="n">${esc(c.name)}</div></button>`).join('')+(visible.length>max?`<div class="empty">Mostrando ${max} de ${visible.length}. Usa el buscador o elige un grupo.</div>`:'');
 }
 $('#groups').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;group=b.dataset.g;store.set('group',group);render();const f=document.querySelector('#groups .act');if(f&&document.body.classList.contains('tv'))f.focus()});
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)play(+b.dataset.i)});
@@ -211,12 +216,12 @@ function stopLocal(){
 function msg(t){const m=$('#pmsg');m.textContent=t||'';m.style.display=t?'block':'none'}
 function play(i){
  if(i<0||i>=visible.length)return;cur=i;const c=visible[i];
- const url=streamUrl(c);
+ let url=streamUrl(c);
  $('#pTitle').textContent=c.name;$('#pFav').textContent=favs.has(c.id)?'★':'☆';
  if(castCtx&&castCtx.getCurrentSession()){castPlay(c,url);return}
  $('#player').classList.add('open');wake();msg('Cargando…');stopLocal();
- if(location.protocol==='https:'&&url.startsWith('http:')){msg('Este canal usa http:// y el navegador lo bloquea en una web https. Envíalo a la TV con Chromecast o abre la app desde el archivo descargado.');return}
- const v=$('#video'),k=kind(url);
+ if(location.protocol==='https:'&&px(url).startsWith('http:')){msg('Este canal usa http:// y el navegador lo bloquea. Configura el puente en «Lista» o envíalo con Chromecast.');return}
+ const v=$('#video'),k=kind(url);url=px(url);
  v.onplaying=()=>msg('');
  v.onerror=()=>msg('No se puede reproducir este canal aquí. Prueba con Chromecast o activa la opción HLS en la lista.');
  if(k==='ts'&&window.mpegts&&mpegts.isSupported()){
@@ -260,17 +265,20 @@ function castPlay(c,url){
 if(/Chrome/.test(navigator.userAgent)&&!/SmartTV|Tizen|Web0S|CrKey/i.test(navigator.userAgent)){const s=document.createElement('script');s.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';document.head.appendChild(s)}
 
 /* ---------- Modal lista ---------- */
-function openList(){$('#lUrl').value=store.get('src','').startsWith('http')?store.get('src',''):'';$('#lForce').checked=store.get('force',false);$('#lInfo').textContent=channels.length?('Lista actual: '+channels.length+' canales'):'';$('#mList').classList.add('open');setTimeout(()=>$('#lUrl').focus(),50)}
+function openList(){$('#lUrl').value=store.get('src','').startsWith('http')?store.get('src',''):'';$('#lForce').checked=store.get('force',false);$('#lProxy').value=store.get('proxy','');$('#lKey').value=store.get('pkey','');$('#lInfo').textContent=channels.length?('Lista actual: '+channels.length+' canales'):'';$('#mList').classList.add('open');setTimeout(()=>$('#lUrl').focus(),50)}
 function closeList(){$('#mList').classList.remove('open');$('#bList').focus()}
 $('#bList').onclick=openList;$('#lCancel').onclick=closeList;
 $('#lForce').onchange=e=>store.set('force',e.target.checked);
+$('#lProxy').onchange=e=>{store.set('proxy',e.target.value.trim());render()};
+$('#lKey').onchange=e=>{store.set('pkey',e.target.value.trim());render()};
 $('#lClear').onclick=()=>{try{localStorage.removeItem('iptvstar_m3u');localStorage.removeItem('iptvstar_src')}catch(e){}channels=[];render();closeList()};
 $('#lLoad').onclick=async()=>{
+ store.set('proxy',$('#lProxy').value.trim());store.set('pkey',$('#lKey').value.trim());
  const f=$('#lFile').files[0],u=$('#lUrl').value.trim();
  if(f){const t=await f.text();if(setList(t,'file:'+f.name))closeList();return}
  if(!u){toast('Pega una URL o elige un archivo');return}
  $('#lInfo').textContent='Descargando lista…';
- try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const t=await r.text();if(setList(t,u))closeList();else $('#lInfo').textContent=''}
+ try{const r=await fetch(px(u));if(!r.ok)throw new Error(r.status);const t=await r.text();if(setList(t,u))closeList();else $('#lInfo').textContent=''}
  catch(e){$('#lInfo').textContent='No he podido descargarla desde aquí ('+(location.protocol==='https:'&&u.startsWith('http:')?'la URL es http:// y esta web es https://':'el servidor no lo permite desde el navegador')+'). Descarga el archivo .m3u y cárgalo con el botón de archivo.'}
 };
 

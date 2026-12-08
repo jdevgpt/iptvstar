@@ -1,5 +1,5 @@
 // IPTVStar - cambia VERSION en cada actualización para que salga el aviso
-const VERSION='iptvstar-v1';
+const VERSION='iptvstar-v2';
 const SHELL=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js',
  'https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js'];

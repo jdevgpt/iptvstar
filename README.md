@@ -9,3 +9,15 @@ Reproductor web de listas IPTV (M3U/M3U8) de JDev.
 - Instalable y con aviso de nueva versión.
 
 Web: https://jdevgpt.github.io/iptvstar/
+
+## Puente para canales http:// (Cloudflare Worker)
+
+GitHub Pages es https y el navegador bloquea los canales http://. El puente los entrega por https.
+
+1. Crea una cuenta gratis en https://dash.cloudflare.com
+2. *Workers & Pages* → *Create* → *Create Worker* → nombre `iptvstar` → *Deploy*.
+3. *Edit code*: borra todo y pega `cloudflare/worker.js`. Cambia `CAMBIA_ESTO` por tu clave. *Deploy*.
+4. Copia la dirección del Worker (`https://iptvstar.TUNOMBRE.workers.dev`).
+5. En IPTVStar → *Lista*: pega la dirección y la clave, y pulsa *Cargar*.
+
+Solo funciona con servidores en puertos que Cloudflare permite (80, 8080, 8880, 2052, 2082, 2086, 2095).
