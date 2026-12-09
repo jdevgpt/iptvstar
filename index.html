@@ -171,7 +171,8 @@ function parseM3U(txt){
  });
  return out;
 }
-function px(u){const p=String(store.get('proxy','')).trim();if(!p||!/^http:/i.test(u))return u;return p.replace(/\/?$/,'/')+'?k='+encodeURIComponent(store.get('pkey',''))+'&url='+encodeURIComponent(u)}
+function normProxy(v){v=String(v||'').trim();if(!v)return '';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const h=new URL(v);if(h.host===location.host)return 'MAL';return h.origin+'/'}catch(e){return 'MAL'}}
+function px(u){const p=normProxy(store.get('proxy',''));if(!p||p==='MAL'||!/^http:/i.test(u))return u;return p.replace(/\/?$/,'/')+'?k='+encodeURIComponent(store.get('pkey',''))+'&url='+encodeURIComponent(u)}
 function streamUrl(c){
  let u=c.url;
  if(store.get('force',false)&&/\/live\/[^/]+\/[^/]+\/\d+\.ts(\?|$)/.test(u))u=u.replace(/\.ts(\?|$)/,'.m3u8$1');
@@ -243,7 +244,7 @@ async function diag(raw){
   const r=await fetch(u,{headers:{Range:'bytes=0-2000'}});
   const ct=r.headers.get('Content-Type')||'';
   if(!r.ok){msg('Puente → '+(await r.text()).slice(0,300));return}
-  if(/text|html/.test(ct)&&!/mpegurl/i.test(ct)){const t=(await r.text()).slice(0,200);msg('El servidor devuelve texto en vez de vídeo ('+r.status+'): '+t);return}
+  if(/text|html/.test(ct)&&!/mpegurl/i.test(ct)){const t=(await r.text()).slice(0,200);if(/IPTVStar|IPTV<span>Star/.test(t)){msg('La dirección del puente en «Lista» es la de la app, no la de tu Worker de Cloudflare. Pon la que termina en .workers.dev');return}msg('El servidor devuelve texto en vez de vídeo ('+r.status+'): '+t);return}
   msg('El puente recibe el canal ('+(ct||'sin tipo')+') pero el navegador no lo reproduce. Prueba a cambiar la casilla «formato HLS» en Lista.');
  }catch(e){msg('No se puede conectar con el puente. Revisa la dirección del Worker en Lista ('+e.message+').')}
 }
@@ -281,11 +282,11 @@ function openList(){$('#lUrl').value=store.get('src','').startsWith('http')?stor
 function closeList(){$('#mList').classList.remove('open');$('#bList').focus()}
 $('#bList').onclick=openList;$('#lCancel').onclick=closeList;
 $('#lForce').onchange=e=>store.set('force',e.target.checked);
-$('#lProxy').onchange=e=>{store.set('proxy',e.target.value.trim());render()};
+$('#lProxy').onchange=e=>{const n=normProxy(e.target.value);if(n==='MAL'){toast('Esa no es la dirección del puente: pon la de tu Worker (…workers.dev), no la de la app',6000);return}store.set('proxy',n);e.target.value=n;render()};
 $('#lKey').onchange=e=>{store.set('pkey',e.target.value.trim());render()};
 $('#lClear').onclick=()=>{try{localStorage.removeItem('iptvstar_m3u');localStorage.removeItem('iptvstar_src')}catch(e){}channels=[];render();closeList()};
 $('#lLoad').onclick=async()=>{
- store.set('proxy',$('#lProxy').value.trim());store.set('pkey',$('#lKey').value.trim());
+ {const n=normProxy($('#lProxy').value);if(n==='MAL'){toast('Esa no es la dirección del puente: pon la de tu Worker (…workers.dev), no la de la app',6000);$('#lInfo').textContent='Revisa la dirección del puente.';return}store.set('proxy',n);$('#lProxy').value=n}store.set('pkey',$('#lKey').value.trim());
  const f=$('#lFile').files[0],u=$('#lUrl').value.trim();
  if(f){const t=await f.text();if(setList(t,'file:'+f.name))closeList();return}
  if(!u){toast('Pega una URL o elige un archivo');return}
