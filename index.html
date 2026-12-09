@@ -172,7 +172,8 @@ function parseM3U(txt){
  return out;
 }
 function normProxy(v){v=String(v||'').trim();if(!v)return '';if(!/^https?:\/\//i.test(v))v='https://'+v;try{const h=new URL(v);if(h.host===location.host)return 'MAL';return h.origin+'/'}catch(e){return 'MAL'}}
-function px(u){const p=normProxy(store.get('proxy',''));if(!p||p==='MAL'||!/^http:/i.test(u))return u;return p.replace(/\/?$/,'/')+'?k='+encodeURIComponent(store.get('pkey',''))+'&url='+encodeURIComponent(u)}
+const LOCAL=!!document.querySelector('meta[name="iptvstar-bridge"]');
+function px(u){if(LOCAL)return /^https?:/i.test(u)?'/?url='+encodeURIComponent(u):u;const p=normProxy(store.get('proxy',''));if(!p||p==='MAL'||!/^http:/i.test(u))return u;return p.replace(/\/?$/,'/')+'?k='+encodeURIComponent(store.get('pkey',''))+'&url='+encodeURIComponent(u)}
 function streamUrl(c){
  let u=c.url;
  if(store.get('force',false)&&/\/live\/[^/]+\/[^/]+\/\d+\.ts(\?|$)/.test(u))u=u.replace(/\.ts(\?|$)/,'.m3u8$1');
@@ -332,6 +333,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- Arranque ---------- */
 try{if(window.tizen&&tizen.tvinputdevice)['ChannelUp','ChannelDown'].forEach(k=>{try{tizen.tvinputdevice.registerKey(k)}catch(e){}})}catch(e){}
+if(LOCAL){['lProxy','lKey'].forEach(id=>{const e=$('#'+id);e.previousElementSibling.style.display='none';e.style.display='none'});$('#lInfo').insertAdjacentHTML('beforebegin','<div class="note">✔ Usando el puente del PC: no hace falta configurar nada más.</div>')}
 const saved=store.get('m3u','');if(saved)channels=parseM3U(saved);
 render();
 setTV(store.get('tv',isTV));

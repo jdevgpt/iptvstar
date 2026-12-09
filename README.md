@@ -21,3 +21,13 @@ GitHub Pages es https y el navegador bloquea los canales http://. El puente los 
 5. En IPTVStar → *Lista*: pega la dirección y la clave, y pulsa *Cargar*.
 
 Solo funciona con servidores en puertos que Cloudflare permite (80, 8080, 8880, 2052, 2082, 2086, 2095).
+
+## Puente en el PC (si el servidor usa IPs o puertos raros)
+
+Cloudflare no conecta a IPs directas (error 1003). En ese caso usa el puente del PC:
+
+1. Descarga `puente-pc/IPTVStar-Puente.exe` y ábrelo (Windows: "Más información → Ejecutar de todas formas"; en el cortafuegos, permitir en redes privadas).
+2. La ventana muestra una dirección tipo `http://192.168.1.X:8090`. Ábrela en la tele o en el PC.
+3. Carga tu lista: los canales pasan por el PC, sin configurar nada más.
+
+Para recompilar: `puente-pc/build.sh` (necesita Go).
