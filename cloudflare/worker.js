@@ -14,6 +14,16 @@ const CORS = {
 
 export default {
   async fetch(request) {
+    try {
+      return await handle(request);
+    } catch (e) {
+      return txt('ERROR en el puente: ' + (e && e.message), 500);
+    }
+  },
+};
+
+async function handle(request) {
+  {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const me = new URL(request.url);
     const target = me.searchParams.get('url');
@@ -66,8 +76,8 @@ export default {
       if (v) h.set(k, v);
     }
     return new Response(up.body, { status: up.status, headers: h });
-  },
-};
+  }
+}
 
 function txt(t, s) {
   return new Response(t, { status: s, headers: { ...CORS, 'Content-Type': 'text/plain; charset=utf-8' } });

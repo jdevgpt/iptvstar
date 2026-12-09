@@ -246,7 +246,11 @@ async function diag(raw){
   if(!r.ok){msg('Puente → '+(await r.text()).slice(0,300));return}
   if(/text|html/.test(ct)&&!/mpegurl/i.test(ct)){const t=(await r.text()).slice(0,200);if(/IPTVStar|IPTV<span>Star/.test(t)){msg('La dirección del puente en «Lista» es la de la app, no la de tu Worker de Cloudflare. Pon la que termina en .workers.dev');return}msg('El servidor devuelve texto en vez de vídeo ('+r.status+'): '+t);return}
   msg('El puente recibe el canal ('+(ct||'sin tipo')+') pero el navegador no lo reproduce. Prueba a cambiar la casilla «formato HLS» en Lista.');
- }catch(e){msg('No se puede conectar con el puente. Revisa la dirección del Worker en Lista ('+e.message+').')}
+ }catch(e){
+  msg('No se puede conectar con el puente ('+e.message+'). Pulsa el enlace para ver qué responde:');
+  const m=$('#pmsg'),a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent='Abrir prueba del puente';
+  a.style.cssText='display:block;margin-top:10px;color:#ff8a3d;font-weight:700';m.appendChild(a);
+ }
 }
 function closePlayer(){stopLocal();msg('');$('#player').classList.remove('open');const b=document.querySelector(`#grid [data-i="${cur}"]`);if(b)b.focus()}
 function zap(d){if(!visible.length)return;play((cur+d+visible.length)%visible.length)}
