@@ -52,7 +52,7 @@ section{flex:1;display:flex;flex-direction:column;min-width:0}
 #ptop{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(#000c,#0000);transition:opacity .3s}
 #ptop .t{flex:1;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #player.idle #ptop{opacity:0}
-#pmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;padding:14px 18px;border-radius:12px;max-width:85%;text-align:center;display:none}
+#pmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;word-break:break-word;padding:14px 18px;border-radius:12px;max-width:85%;text-align:center;display:none}
 /* Modales */
 .modal{position:fixed;inset:0;background:#000a;z-index:30;display:none;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
@@ -221,19 +221,31 @@ function play(i){
  if(castCtx&&castCtx.getCurrentSession()){castPlay(c,url);return}
  $('#player').classList.add('open');wake();msg('Cargando…');stopLocal();
  if(location.protocol==='https:'&&px(url).startsWith('http:')){msg('Este canal usa http:// y el navegador lo bloquea. Configura el puente en «Lista» o envíalo con Chromecast.');return}
- const v=$('#video'),k=kind(url);url=px(url);
+ const v=$('#video'),k=kind(url),raw=url;url=px(url);
  v.onplaying=()=>msg('');
- v.onerror=()=>msg('No se puede reproducir este canal aquí. Prueba con Chromecast o activa la opción HLS en la lista.');
+ v.onerror=()=>diag(raw);
  if(k==='ts'&&window.mpegts&&mpegts.isSupported()){
   mts=mpegts.createPlayer({type:'mpegts',isLive:true,url},{enableWorker:true,liveBufferLatencyChasing:true});
-  mts.attachMediaElement(v);mts.load();mts.on(mpegts.Events.ERROR,()=>msg('Error al cargar el canal (puede que el servidor no permita verlo desde el navegador).'));
+  mts.attachMediaElement(v);mts.load();mts.on(mpegts.Events.ERROR,()=>diag(raw));
   const p=mts.play();if(p&&p.catch)p.catch(()=>{});
  }else if(k!=='file'&&window.Hls&&Hls.isSupported()){
   hls=new Hls({lowLatencyMode:false});hls.loadSource(url);hls.attachMedia(v);
-  hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)msg('Error al cargar el canal (puede que el servidor no permita verlo desde el navegador).')});
+  hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)diag(raw)});
   v.play().catch(()=>{});
  }else{v.src=url;v.play().catch(()=>{})}
  setTimeout(()=>$('#pBack').focus(),50);
+}
+async function diag(raw){
+ const u=px(raw);
+ if(u===raw){msg('No se puede reproducir este canal en el navegador. Prueba con Chromecast.');return}
+ msg('Comprobando el canal…');
+ try{
+  const r=await fetch(u,{headers:{Range:'bytes=0-2000'}});
+  const ct=r.headers.get('Content-Type')||'';
+  if(!r.ok){msg('Puente → '+(await r.text()).slice(0,300));return}
+  if(/text|html/.test(ct)&&!/mpegurl/i.test(ct)){const t=(await r.text()).slice(0,200);msg('El servidor devuelve texto en vez de vídeo ('+r.status+'): '+t);return}
+  msg('El puente recibe el canal ('+(ct||'sin tipo')+') pero el navegador no lo reproduce. Prueba a cambiar la casilla «formato HLS» en Lista.');
+ }catch(e){msg('No se puede conectar con el puente. Revisa la dirección del Worker en Lista ('+e.message+').')}
 }
 function closePlayer(){stopLocal();msg('');$('#player').classList.remove('open');const b=document.querySelector(`#grid [data-i="${cur}"]`);if(b)b.focus()}
 function zap(d){if(!visible.length)return;play((cur+d+visible.length)%visible.length)}

@@ -21,6 +21,9 @@ export default {
     if (CLAVE && me.searchParams.get('k') !== CLAVE) return txt('Clave incorrecta', 403);
     if (!/^https?:\/\//i.test(target)) return txt('URL no válida', 400);
 
+    const host = new URL(target).hostname;
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) return txt('ERROR IP: el servidor de tu lista usa una IP (' + host + ') y Cloudflare no deja conectar a IPs directas.', 502);
+
     const headers = { 'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20' };
     const range = request.headers.get('Range');
     if (range) headers.Range = range;
@@ -30,6 +33,11 @@ export default {
       up = await fetch(target, { headers, redirect: 'follow' });
     } catch (e) {
       return txt('No se pudo conectar con el servidor: ' + e.message, 502);
+    }
+
+    if (up.status >= 400) {
+      const t = (await up.text().catch(() => '')).slice(0, 200);
+      return txt('ERROR ' + up.status + ' del servidor IPTV' + (up.url !== target ? ' (redirigido a ' + new URL(up.url).host + ')' : '') + ': ' + t, up.status);
     }
 
     const ct = up.headers.get('Content-Type') || '';
